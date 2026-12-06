@@ -103,6 +103,7 @@ SimpleChat.configure ({
     },
     requireLogin: false, //server: true = joining, posting, receipts and views need a logged-in user
     usernameFromUser: false, //server: true = usernames come from Meteor.users, not from the client
+    nameFromUser: null, //server: function(user) returning the display name, instead of the client's
     // On the server, onNewMessage, onReceiveMessage, onJoin and onLeft may be async functions
     // (they are awaited: return the Promise, e.g. `return Meteor.callAsync(...)`; on Meteor 3
     // Meteor.call doesn't wait on the server)
@@ -162,11 +163,19 @@ canPost: async function(userId, roomId){ //server, may be async; the context is 
 requireLogin: true,       // join, messageReceived, messageViewed and newMessage need a logged-in user
 usernameFromUser: true,   // the username of messages, joins, receipts and views is the logged-in
                           // user's (Meteor.users), whatever the client sends; implies requireLogin
+nameFromUser: function(user){ // the display name of messages and joins; user is the Meteor.users
+   return user.profile && user.profile.name || user.username   // document (username, profile);
+},                                                             // may be async; implies requireLogin
 ```
 
-A message's `userId` is always the server's `this.userId`.
+A message's `userId` (the server's `this.userId`) and `date` (the server's time) never come from the client.
 
 ## Changelog
+
+### 0.6.1
+
+- New server option `nameFromUser(user)`: the display name of messages and joins is built on the server
+  from the logged-in user's document, instead of the one sent by the client. Off by default.
 
 ### 0.6.0
 

@@ -3,7 +3,7 @@ import {check} from 'meteor/check'
 import {Match} from 'meteor/check'
 import {Chats} from './collections'
 import {SimpleChat} from './config'
-import {checkedUsername, checkCanPost} from './security'
+import {checkedUser, checkCanPost} from './security'
 
 // Escapes HTML like underscore's _.escape
 const htmlEscapes = {
@@ -19,11 +19,14 @@ const escapeHtml = function (string) {
     })
 }
 
-// Server: check who is posting (requireLogin, usernameFromUser, canPost),
+// Server: check who is posting (requireLogin, usernameFromUser, nameFromUser,
+// canPost),
 // then insert the message and run the onNewMessage hook (it may be async).
 // Nothing is saved if a check fails.
 const insertMessage = async function (invocation, msg) {
-    msg.username = await checkedUsername(invocation, msg.username)
+    const user = await checkedUser(invocation, msg.username, msg.name)
+    msg.username = user.username
+    msg.name = user.name
     await checkCanPost(invocation, msg.roomId)
     msg._id = await Chats.insertAsync(msg)
     await SimpleChat.options.onNewMessage(msg)

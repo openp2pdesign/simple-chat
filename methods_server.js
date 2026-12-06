@@ -6,7 +6,7 @@ import {check} from 'meteor/check'
 import {Chats} from './collections'
 import {Rooms} from './collections'
 import {SimpleChat} from './config'
-import {checkedUsername} from './security'
+import {checkedUser, checkedUsername} from './security'
 
 // Anybody can call these methods unless the requireLogin or usernameFromUser
 // option is set (see config.js)
@@ -39,7 +39,9 @@ Meteor.methods({
         check(avatar, Match.Maybe(String));
         check(name, Match.Maybe(String));
         this.unblock()
-        username = await checkedUsername(this, username)
+        const user = await checkedUser(this, username, name)
+        username = user.username
+        name = user.name
         if (!SimpleChat.options.showViewed) return false
         const date = new Date()
         if (SimpleChat.options.showJoined) {

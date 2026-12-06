@@ -34,6 +34,11 @@ export const SimpleChat = {
         // Server: the username of messages, joins, receipts and views is the
         // logged-in user's (Meteor.users), not the one sent by the client
         usernameFromUser: false,
+        // Server, may be async: function (user) returning the display name of
+        // the logged-in user's messages and joins (user: the Meteor.users
+        // document, with username and profile), instead of the one sent by
+        // the client. null: the client's.
+        nameFromUser: null,
         onNewMessage: function (msg) {
             console.log(msg)
         },

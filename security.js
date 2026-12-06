@@ -1,19 +1,33 @@
 import {Meteor} from 'meteor/meteor'
 import {SimpleChat} from './config'
 
-// Server: the username to use for a method call, after the checks of the
-// requireLogin and usernameFromUser options (the one sent by the client when
-// neither is set). `invocation` is the method's `this`.
-export const checkedUsername = async function (invocation, username) {
+// Server: the username and display name to use for a method call, after the
+// checks of the requireLogin, usernameFromUser and nameFromUser options (the
+// ones sent by the client when none is set). `invocation` is the method's
+// `this`.
+export const checkedUser = async function (invocation, username, name) {
     const options = SimpleChat.options
-    if ((options.requireLogin || options.usernameFromUser) && !invocation.userId)
+    const fromUser = options.usernameFromUser || options.nameFromUser
+    if ((options.requireLogin || fromUser) && !invocation.userId)
         throw new Meteor.Error('not-authorized', 'You must be logged in.')
-    if (!options.usernameFromUser)
-        return username
-    const user = await Meteor.users.findOneAsync(invocation.userId, {fields: {username: 1}})
-    if (!user || !user.username)
+    if (!fromUser)
+        return {username, name}
+    const user = await Meteor.users.findOneAsync(invocation.userId, {fields: {username: 1, profile: 1}})
+    if (!user)
         throw new Meteor.Error('not-authorized', 'You must be logged in.')
-    return user.username
+    if (options.usernameFromUser) {
+        if (!user.username)
+            throw new Meteor.Error('not-authorized', 'You must be logged in.')
+        username = user.username
+    }
+    if (options.nameFromUser)
+        name = await options.nameFromUser(user)
+    return {username, name}
+}
+
+// Server: the username only (joins, receipts, views)
+export const checkedUsername = async function (invocation, username) {
+    return (await checkedUser(invocation, username)).username
 }
 
 // Server: throws unless the canPost option (if set) lets this user post in

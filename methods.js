@@ -3,6 +3,7 @@ import {check} from 'meteor/check'
 import {Match} from 'meteor/check'
 import {Chats} from './collections'
 import {SimpleChat} from './config'
+import {checkedUsername, checkCanPost} from './security'
 
 // Escapes HTML like underscore's _.escape
 const htmlEscapes = {
@@ -18,8 +19,12 @@ const escapeHtml = function (string) {
     })
 }
 
-// Server: insert the message, then run the onNewMessage hook (it may be async)
-const insertMessage = async function (msg) {
+// Server: check who is posting (requireLogin, usernameFromUser, canPost),
+// then insert the message and run the onNewMessage hook (it may be async).
+// Nothing is saved if a check fails.
+const insertMessage = async function (invocation, msg) {
+    msg.username = await checkedUsername(invocation, msg.username)
+    await checkCanPost(invocation, msg.roomId)
     msg._id = await Chats.insertAsync(msg)
     await SimpleChat.options.onNewMessage(msg)
     return msg
@@ -60,6 +65,6 @@ Meteor.methods({
             SimpleChat.options.onNewMessage(msg)
             return msg
         }
-        return insertMessage(msg)
+        return insertMessage(this, msg)
     }
 });

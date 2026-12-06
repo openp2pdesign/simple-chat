@@ -97,6 +97,12 @@ SimpleChat.configure ({
        return isLoggedAndHasAccessSendMessages(this.userId)
         return true
     },
+    canPost: async function(userId, roomId){ //server, may be async
+       // called before a new message is saved: return false to refuse it (Meteor.Error 'not-authorized')
+       return userCanWriteIn(userId, roomId)
+    },
+    requireLogin: false, //server: true = joining, posting, receipts and views need a logged-in user
+    usernameFromUser: false, //server: true = usernames come from Meteor.users, not from the client
     // On the server, onNewMessage, onReceiveMessage, onJoin and onLeft may be async functions
     // (they are awaited: return the Promise, e.g. `return Meteor.callAsync(...)`; on Meteor 3
     // Meteor.call doesn't wait on the server)
@@ -144,7 +150,31 @@ allow: function(message, roomId, username, avatar, name){
 `publishChats` and `allow` are called synchronously: they must return a boolean, not a Promise
 (an async function returns a Promise, which counts as `true`).
 
+Checks that need the database (on Meteor 3 the server only has `findOneAsync` and the like) go in
+these server options, which are off unless configured:
+
+```
+canPost: async function(userId, roomId){ //server, may be async; the context is the method's
+   // called before the message is saved: false refuses it with Meteor.Error('not-authorized'),
+   // and nothing is stored
+   return await userCanWriteIn(userId, roomId)
+},
+requireLogin: true,       // join, messageReceived, messageViewed and newMessage need a logged-in user
+usernameFromUser: true,   // the username of messages, joins, receipts and views is the logged-in
+                          // user's (Meteor.users), whatever the client sends; implies requireLogin
+```
+
+A message's `userId` is always the server's `this.userId`.
+
 ## Changelog
+
+### 0.6.0
+
+- New server options, all off by default (the chat works as before unless they are set):
+  `canPost(userId, roomId)`, an async check called before a new message is saved;
+  `requireLogin`, so that joining, posting, receipts and views need a logged-in user;
+  `usernameFromUser`, so that usernames come from `Meteor.users` instead of the client.
+- `accounts-base` is a weak dependency (for `usernameFromUser`).
 
 ### 0.5.0
 

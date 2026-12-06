@@ -1,6 +1,6 @@
 Package.describe({
     summary: "Simple chat window. The star point to make your own chat",
-    version: "0.5.0",
+    version: "0.6.0",
     name: "cesarve:simple-chat",
     git: "https://github.com/cesarve77/simple-chat"
 });
@@ -16,6 +16,8 @@ Package.onUse(function (api) {
         'reactive-var'
     ])
     api.use(['check'], ['server', 'client'])
+    // Meteor.users, for the usernameFromUser option (not required otherwise)
+    api.use('accounts-base', ['server', 'client'], {weak: true})
     // Not imported from the JS modules: Meteor makes the font URLs relative,
     // and in an injected <style> they then resolve against the page's path
     // (e.g. /projects/packages/...). In the app's stylesheet they resolve

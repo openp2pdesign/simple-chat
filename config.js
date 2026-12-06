@@ -23,6 +23,17 @@ export const SimpleChat = {
         allow: function (message, roomId, username, avatar, name) {
             return true
         },
+        // Server only, may be async: whether this user can post in this
+        // room. Called before the message is saved; false (or a Promise of
+        // false) refuses it with Meteor.Error('not-authorized').
+        // null: anybody allowed by `allow` can post.
+        canPost: null,
+        // Server: join, messageReceived, messageViewed and newMessage need a
+        // logged-in user
+        requireLogin: false,
+        // Server: the username of messages, joins, receipts and views is the
+        // logged-in user's (Meteor.users), not the one sent by the client
+        usernameFromUser: false,
         onNewMessage: function (msg) {
             console.log(msg)
         },

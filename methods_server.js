@@ -6,8 +6,10 @@ import {check} from 'meteor/check'
 import {Chats} from './collections'
 import {Rooms} from './collections'
 import {SimpleChat} from './config'
+import {checkedUsername} from './security'
 
-//todo improve security, for now any body con access to this methods and potentially change the data  (off messages recieved or room joins no a big deal but have to be fixed)
+// Anybody can call these methods unless the requireLogin or usernameFromUser
+// option is set (see config.js)
 Meteor.methods({
     "SimpleChat.messageReceived": async function (id, username) {
 
@@ -15,6 +17,7 @@ Meteor.methods({
         check(username, String)
 
         this.unblock()
+        username = await checkedUsername(this, username)
         if (!SimpleChat.options.showReceived) return false
 
         const message = await Chats.findOneAsync(id, {fields: {roomId: 1, receivedBy: 1}})
@@ -36,6 +39,7 @@ Meteor.methods({
         check(avatar, Match.Maybe(String));
         check(name, Match.Maybe(String));
         this.unblock()
+        username = await checkedUsername(this, username)
         if (!SimpleChat.options.showViewed) return false
         const date = new Date()
         if (SimpleChat.options.showJoined) {
@@ -73,6 +77,7 @@ Meteor.methods({
         check(id, String);
         check(username, String);
         this.unblock()
+        username = await checkedUsername(this, username)
         if (!SimpleChat.options.showViewed) return false
         const message = await Chats.findOneAsync(id, {fields: {roomId: 1, viewedBy: 1}})
         if (!message)

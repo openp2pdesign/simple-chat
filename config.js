@@ -39,6 +39,11 @@ export const SimpleChat = {
         // document, with username and profile), instead of the one sent by
         // the client. null: the client's.
         nameFromUser: null,
+        // Server, may be async: function (user) returning the avatar URL of
+        // the logged-in user's messages and joins (user: the Meteor.users
+        // document, with username, profile and emails), instead of the one
+        // sent by the client. null: the client's.
+        avatarFromUser: null,
         onNewMessage: function (msg) {
             console.log(msg)
         },

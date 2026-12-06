@@ -20,13 +20,14 @@ const escapeHtml = function (string) {
 }
 
 // Server: check who is posting (requireLogin, usernameFromUser, nameFromUser,
-// canPost),
+// avatarFromUser, canPost),
 // then insert the message and run the onNewMessage hook (it may be async).
 // Nothing is saved if a check fails.
 const insertMessage = async function (invocation, msg) {
-    const user = await checkedUser(invocation, msg.username, msg.name)
+    const user = await checkedUser(invocation, msg.username, msg.name, msg.avatar)
     msg.username = user.username
     msg.name = user.name
+    msg.avatar = user.avatar
     await checkCanPost(invocation, msg.roomId)
     msg._id = await Chats.insertAsync(msg)
     await SimpleChat.options.onNewMessage(msg)

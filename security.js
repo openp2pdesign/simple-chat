@@ -1,18 +1,18 @@
 import {Meteor} from 'meteor/meteor'
 import {SimpleChat} from './config'
 
-// Server: the username and display name to use for a method call, after the
-// checks of the requireLogin, usernameFromUser and nameFromUser options (the
-// ones sent by the client when none is set). `invocation` is the method's
-// `this`.
-export const checkedUser = async function (invocation, username, name) {
+// Server: the username, display name and avatar to use for a method call,
+// after the checks of the requireLogin, usernameFromUser, nameFromUser and
+// avatarFromUser options (the ones sent by the client when none is set).
+// `invocation` is the method's `this`.
+export const checkedUser = async function (invocation, username, name, avatar) {
     const options = SimpleChat.options
-    const fromUser = options.usernameFromUser || options.nameFromUser
+    const fromUser = options.usernameFromUser || options.nameFromUser || options.avatarFromUser
     if ((options.requireLogin || fromUser) && !invocation.userId)
         throw new Meteor.Error('not-authorized', 'You must be logged in.')
     if (!fromUser)
-        return {username, name}
-    const user = await Meteor.users.findOneAsync(invocation.userId, {fields: {username: 1, profile: 1}})
+        return {username, name, avatar}
+    const user = await Meteor.users.findOneAsync(invocation.userId, {fields: {username: 1, profile: 1, emails: 1}})
     if (!user)
         throw new Meteor.Error('not-authorized', 'You must be logged in.')
     if (options.usernameFromUser) {
@@ -22,7 +22,9 @@ export const checkedUser = async function (invocation, username, name) {
     }
     if (options.nameFromUser)
         name = await options.nameFromUser(user)
-    return {username, name}
+    if (options.avatarFromUser)
+        avatar = await options.avatarFromUser(user)
+    return {username, name, avatar}
 }
 
 // Server: the username only (joins, receipts, views)

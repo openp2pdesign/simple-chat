@@ -39,9 +39,10 @@ Meteor.methods({
         check(avatar, Match.Maybe(String));
         check(name, Match.Maybe(String));
         this.unblock()
-        const user = await checkedUser(this, username, name)
+        const user = await checkedUser(this, username, name, avatar)
         username = user.username
         name = user.name
+        avatar = user.avatar
         if (!SimpleChat.options.showViewed) return false
         const date = new Date()
         if (SimpleChat.options.showJoined) {

@@ -104,6 +104,7 @@ SimpleChat.configure ({
     requireLogin: false, //server: true = joining, posting, receipts and views need a logged-in user
     usernameFromUser: false, //server: true = usernames come from Meteor.users, not from the client
     nameFromUser: null, //server: function(user) returning the display name, instead of the client's
+    avatarFromUser: null, //server: function(user) returning the avatar URL, instead of the client's
     // On the server, onNewMessage, onReceiveMessage, onJoin and onLeft may be async functions
     // (they are awaited: return the Promise, e.g. `return Meteor.callAsync(...)`; on Meteor 3
     // Meteor.call doesn't wait on the server)
@@ -166,11 +167,19 @@ usernameFromUser: true,   // the username of messages, joins, receipts and views
 nameFromUser: function(user){ // the display name of messages and joins; user is the Meteor.users
    return user.profile && user.profile.name || user.username   // document (username, profile);
 },                                                             // may be async; implies requireLogin
+avatarFromUser: function(user){ // the avatar URL of messages and joins; user is the Meteor.users
+   return avatarUrlFor(user.emails[0].address)   // document (username, profile, emails);
+},                                               // may be async; implies requireLogin
 ```
 
 A message's `userId` (the server's `this.userId`) and `date` (the server's time) never come from the client.
 
 ## Changelog
+
+### 0.6.2
+
+- New server option `avatarFromUser(user)`: the avatar URL of messages and joins is built on the server
+  from the logged-in user's document, instead of the one sent by the client. Off by default.
 
 ### 0.6.1
 

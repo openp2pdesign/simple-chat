@@ -189,7 +189,9 @@ A message's `userId` (the server's `this.userId`) and `date` (the server's time)
 ## Tests
 
 Server tests of the access options (`canRead`, `publishChats`, `canPost`, `requireLogin`), in `tests/server.js`.
-From the package's folder:
+From the folder of a standalone clone of this package, **not** from a copy inside an app's `packages/` folder
+(there, `meteor test-packages` replaces folders of the app's npm packages, such as `node_modules/jquery/dist`,
+with links into its temporary test app, which break when it ends; `meteor npm ci` in the app repairs them):
 
 ```
 TEST_CLIENT=0 meteor test-packages --once --driver-package meteortesting:mocha ./

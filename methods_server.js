@@ -6,10 +6,11 @@ import {check} from 'meteor/check'
 import {Chats} from './collections'
 import {Rooms} from './collections'
 import {SimpleChat} from './config'
-import {checkedUser, checkedUsername} from './security'
+import {checkedUser, checkedUsername, checkCanRead} from './security'
 
 // Anybody can call these methods unless the requireLogin or usernameFromUser
-// option is set (see config.js)
+// option is set (see config.js); the canRead option, if set, must allow the
+// user to read the room (Meteor.Error 'not-authorized' otherwise)
 Meteor.methods({
     "SimpleChat.messageReceived": async function (id, username) {
 
@@ -23,6 +24,7 @@ Meteor.methods({
         const message = await Chats.findOneAsync(id, {fields: {roomId: 1, receivedBy: 1}})
         if (!message)
             throw new Meteor.Error(403, "Message does not exist")
+        await checkCanRead(this, message.roomId)
         const room = await Rooms.findOneAsync(message.roomId)
         if (!(message.receivedBy || []).includes(username)) {
             return await Chats.updateAsync(id, {
@@ -43,6 +45,7 @@ Meteor.methods({
         username = user.username
         name = user.name
         avatar = user.avatar
+        await checkCanRead(this, roomId)
         if (!SimpleChat.options.showViewed) return false
         const date = new Date()
         if (SimpleChat.options.showJoined) {
@@ -85,6 +88,7 @@ Meteor.methods({
         const message = await Chats.findOneAsync(id, {fields: {roomId: 1, viewedBy: 1}})
         if (!message)
             throw new Meteor.Error(403, "Message does not exist")
+        await checkCanRead(this, message.roomId)
         const room = await Rooms.findOneAsync(message.roomId)
         if (!(message.viewedBy || []).includes(username)) {
             return await Chats.updateAsync(id, {

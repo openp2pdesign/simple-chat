@@ -101,6 +101,11 @@ SimpleChat.configure ({
        // called before a new message is saved: return false to refuse it (Meteor.Error 'not-authorized')
        return userCanWriteIn(userId, roomId)
     },
+    canRead: async function(userId, roomId){ //server, may be async
+       // false: no messages of the room are published, and join, messageReceived and
+       // messageViewed are refused (Meteor.Error 'not-authorized')
+       return userCanReadIn(userId, roomId)
+    },
     requireLogin: false, //server: true = joining, posting, receipts and views need a logged-in user
     usernameFromUser: false, //server: true = usernames come from Meteor.users, not from the client
     nameFromUser: null, //server: function(user) returning the display name, instead of the client's
@@ -149,8 +154,9 @@ allow: function(message, roomId, username, avatar, name){
 },
 ```
 
-`publishChats` and `allow` are called synchronously: they must return a boolean, not a Promise
-(an async function returns a Promise, which counts as `true`).
+`allow` is called synchronously: it must return a boolean, not a Promise (an async function
+returns a Promise, which counts as `true`). Since 0.6.3 `publishChats` is awaited, so it may be
+async (before, a Promise counted as `true` and every room was published).
 
 Checks that need the database (on Meteor 3 the server only has `findOneAsync` and the like) go in
 these server options, which are off unless configured:
@@ -160,6 +166,12 @@ canPost: async function(userId, roomId){ //server, may be async; the context is 
    // called before the message is saved: false refuses it with Meteor.Error('not-authorized'),
    // and nothing is stored
    return await userCanWriteIn(userId, roomId)
+},
+canRead: async function(userId, roomId){ //server, may be async; the context is the publication's
+   // or the method's. false: the simpleChats subscription of the room is empty, and join,
+   // messageReceived and messageViewed throw Meteor.Error('not-authorized') (nothing recorded).
+   // Anonymous users have userId null. canPost is checked separately: give both.
+   return await userCanReadIn(userId, roomId)
 },
 requireLogin: true,       // join, messageReceived, messageViewed and newMessage need a logged-in user
 usernameFromUser: true,   // the username of messages, joins, receipts and views is the logged-in
@@ -174,7 +186,26 @@ avatarFromUser: function(user){ // the avatar URL of messages and joins; user is
 
 A message's `userId` (the server's `this.userId`) and `date` (the server's time) never come from the client.
 
+## Tests
+
+Server tests of the access options (`canRead`, `publishChats`, `canPost`, `requireLogin`), in `tests/server.js`.
+From the package's folder:
+
+```
+TEST_CLIENT=0 meteor test-packages --once --driver-package meteortesting:mocha ./
+```
+
 ## Changelog
+
+### 0.6.3
+
+- New server option `canRead(userId, roomId)`, may be async: who can receive a room's messages
+  (the `simpleChats` publication), join it and mark its messages as received or viewed
+  (`SimpleChat.join`, `SimpleChat.messageReceived`, `SimpleChat.messageViewed` throw
+  `Meteor.Error('not-authorized')`). Off by default.
+- The `simpleChats` publication is async and awaits `publishChats`: an async `publishChats`
+  that returns false now publishes nothing (before, its Promise counted as `true`).
+- Server tests (`tests/server.js`, `meteor test-packages`).
 
 ### 0.6.2
 

@@ -28,6 +28,12 @@ export const SimpleChat = {
         // false) refuses it with Meteor.Error('not-authorized').
         // null: anybody allowed by `allow` can post.
         canPost: null,
+        // Server only, may be async: whether this user can read this room:
+        // receive its messages (simpleChats), join it, and mark its messages
+        // as received or viewed. false (or a Promise of false) gives an
+        // empty subscription and refuses the methods with
+        // Meteor.Error('not-authorized'). null: anybody can.
+        canRead: null,
         // Server: join, messageReceived, messageViewed and newMessage need a
         // logged-in user
         requireLogin: false,

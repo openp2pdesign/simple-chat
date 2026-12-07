@@ -1,6 +1,6 @@
 Package.describe({
     summary: "Simple chat window. The star point to make your own chat",
-    version: "0.6.2",
+    version: "0.6.3",
     name: "cesarve:simple-chat",
     git: "https://github.com/cesarve77/simple-chat"
 });
@@ -27,6 +27,13 @@ Package.onUse(function (api) {
     api.addAssets(['assets/fonts/chat.eot','assets/fonts/chat.woff','assets/fonts/chat.svg','assets/fonts/chat.ttf'],'client')
     api.mainModule('client.js', 'client');
     api.mainModule('server.js', 'server');
+});
+
+// Server tests of the access options (README, "Tests")
+Package.onTest(function (api) {
+    api.use(['ecmascript', 'check', 'mongo', 'accounts-base', 'meteortesting:mocha'])
+    api.use('cesarve:simple-chat')
+    api.mainModule('tests/server.js', 'server')
 });
 
 Npm.depends({

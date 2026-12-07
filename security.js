@@ -32,6 +32,19 @@ export const checkedUsername = async function (invocation, username) {
     return (await checkedUser(invocation, username)).username
 }
 
+// Server: whether the canRead option (if set) lets this user read this room
+export const canReadRoom = async function (context, roomId) {
+    const canRead = SimpleChat.options.canRead
+    return !canRead || !!await canRead.call(context, context.userId, roomId)
+}
+
+// Server: throws unless the canRead option (if set) lets this user read this
+// room (join it, mark its messages as received or viewed)
+export const checkCanRead = async function (invocation, roomId) {
+    if (!await canReadRoom(invocation, roomId))
+        throw new Meteor.Error('not-authorized', 'You cannot read this room.')
+}
+
 // Server: throws unless the canPost option (if set) lets this user post in
 // this room
 export const checkCanPost = async function (invocation, roomId) {

@@ -2,14 +2,17 @@ import {Meteor} from 'meteor/meteor'
 import {check} from 'meteor/check'
 import {Chats} from './collections'
 import {SimpleChat} from './config'
+import {canReadRoom} from './security'
 
-
-Meteor.publish("simpleChats", function (roomId, limit) {
+// The messages of a room. Nothing for a user that canRead (if set) or
+// publishChats refuses; both may be async (they are awaited).
+Meteor.publish("simpleChats", async function (roomId, limit) {
     check(roomId, String)
     check(limit, Number)
     if (!roomId)
         return
-    if (!SimpleChat.options.publishChats.call(this, roomId, limit)) return []
+    if (!await canReadRoom(this, roomId)) return []
+    if (!await SimpleChat.options.publishChats.call(this, roomId, limit)) return []
 
     var query = {
         roomId: roomId
